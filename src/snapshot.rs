@@ -4,8 +4,7 @@ use redb::{ReadableDatabase, ReadableMultimapTable, ReadableTable};
 use std::path::Path;
 
 impl Database<'_> {
-    pub fn snapshot<'a>(&self, models: &'a Models, path: &Path) -> Result<Database<'a>> {
-        let new_db = Builder::new().create(models, path)?;
+    pub fn snapshot_into(&self, new_db: &Database) -> Result<()> {
         let r = self.instance.redb_database()?.begin_read()?;
         let w = new_db.instance.redb_database()?.begin_write()?;
         {
@@ -34,6 +33,11 @@ impl Database<'_> {
             }
         }
         w.commit()?;
+        Ok(())
+    }
+    pub fn snapshot<'a>(&self, models: &'a Models, path: &Path) -> Result<Database<'a>> {
+        let new_db = Builder::new().create(models, path)?;
+        self.snapshot_into(&new_db)?;
         Ok(new_db)
     }
 }
